@@ -87,7 +87,7 @@ const I18N = {
     leftToSpend: "{amount} left of your budget", demoBadge: "Demo",
     demoDataNote: "Demo mode: your entries are saved on this phone only and are not synced.",
     syncedDataNote: "Signed in: your entries sync to your account.",
-    demoAccountNote: "You are in demo mode. Real login is not connected yet.",
+    demoAccountNote: "You are in demo mode (this phone only). Tap below to create a real account or sign in — your demo entries stay on this phone.", switchReal: "Create real account / Sign in",
     signedInAs: "Signed in as {email}.",
     savedToast: "Saved.", deletedToast: "Entry deleted.", sampleToast: "Sample data loaded.",
     importedToast: "Backup imported.", clearedToast: "All entries deleted.",
@@ -125,7 +125,7 @@ const I18N = {
     leftToSpend: "بجٹ میں سے {amount} باقی ہے", demoBadge: "ڈیمو",
     demoDataNote: "ڈیمو موڈ: آپ کے اندراجات صرف اسی فون پر محفوظ ہیں، ہم آہنگ نہیں ہوتے۔",
     syncedDataNote: "سائن ان ہیں: آپ کے اندراجات اکاؤنٹ سے ہم آہنگ ہوتے ہیں۔",
-    demoAccountNote: "آپ ڈیمو موڈ میں ہیں۔ اصل لاگ ان ابھی منسلک نہیں ہے۔",
+    demoAccountNote: "آپ ڈیمو موڈ میں ہیں (صرف یہ فون)۔ اصل اکاؤنٹ بنانے یا سائن ان کرنے کے لیے نیچے دبائیں۔", switchReal: "اصل اکاؤنٹ بنائیں / سائن ان کریں",
     signedInAs: "{email} کے طور پر سائن ان ہیں۔",
     savedToast: "محفوظ ہو گیا۔", deletedToast: "اندراج حذف ہو گیا۔", sampleToast: "نمونہ ڈیٹا شامل ہو گیا۔",
     importedToast: "بیک اپ درآمد ہو گیا۔", clearedToast: "تمام اندراجات حذف ہو گئے۔",
@@ -385,6 +385,7 @@ function renderSettings() {
   $("accountNote").textContent = isDemo()
     ? t("demoAccountNote")
     : t("signedInAs", { email: (session && session.user && session.user.email) || "" });
+  $("logoutBtn").textContent = isDemo() ? t("switchReal") : t("logout");
 }
 
 function renderAll() {
