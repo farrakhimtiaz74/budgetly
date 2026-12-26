@@ -655,14 +655,54 @@ function importJson(file) {
 }
 
 /* ---------------- Supabase auth + sync (only when configured) ---------------- */
-async function supabaseFetch(path, options) {
-  const opts = options || {};
+function sessionExpiry(data) {
+  if (data && data.expires_at) return Number(data.expires_at);
+  if (data && data.expires_in) return Math.floor(Date.now() / 1000) + Number(data.expires_in);
+  return Math.floor(Date.now() / 1000) + 3600;
+}
+let refreshing = null;
+async function refreshSession() {
+  if (!session || !session.refresh_token) return false;
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const res = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) return false;
+      saveSession(Object.assign({}, session, {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || session.refresh_token,
+        expires_at: sessionExpiry(data),
+        user: data.user || session.user
+      }));
+      return true;
+    } catch (e) { return false; }
+  })();
+  try { return await refreshing; } finally { refreshing = null; }
+}
+async function ensureFreshSession() {
+  if (isDemo() || !LOGIN_CONNECTED) return true;
+  const now = Math.floor(Date.now() / 1000);
+  if (!session.expires_at || session.expires_at - now < 300) return refreshSession();
+  return true;
+}
+async function supabaseFetch(path, options, retried) {
+  const opts = Object.assign({}, options || {});
   opts.headers = Object.assign({
     apikey: SUPABASE_ANON_KEY,
     "Content-Type": "application/json"
-  }, opts.headers || {});
+  }, (options && options.headers) || {});
   if (session && session.access_token) opts.headers.Authorization = "Bearer " + session.access_token;
-  return fetch(SUPABASE_URL + path, opts);
+  const res = await fetch(SUPABASE_URL + path, opts);
+  if (res.status === 401 && !retried && session && session.refresh_token &&
+      path.indexOf("/auth/v1/token") !== 0) {
+    if (await refreshSession()) return supabaseFetch(path, options, true);
+  }
+  return res;
 }
 async function authWithPassword(mode) {
   if (!LOGIN_CONNECTED) { showLogin(t("loginNotConnected")); return; }
@@ -682,6 +722,7 @@ async function authWithPassword(mode) {
       mode: "supabase",
       access_token: data.access_token,
       refresh_token: data.refresh_token,
+      expires_at: sessionExpiry(data),
       user: data.user || { email }
     });
     await afterLogin();
@@ -704,6 +745,10 @@ function handleOAuthReturn() {
     mode: "supabase",
     access_token: token,
     refresh_token: params.get("refresh_token") || "",
+    expires_at: sessionExpiry({
+      expires_at: params.get("expires_at"),
+      expires_in: params.get("expires_in")
+    }),
     user: { email: "" }
   });
   history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -774,19 +819,22 @@ async function syncSettings() {
   } catch (e) { /* settings stay local if sync fails */ }
 }
 async function afterLogin() {
+  showApp(); // enter immediately; sync in background, never bounce to login on slow network
+  await ensureFreshSession();
   await fetchCurrentUser();
   try {
     const remote = await syncPull();
     if (remote.length > 0) {
       state.transactions = remote;
       saveState();
+      renderAll();
     } else if (state.transactions.length > 0) {
       await syncPushAll();
     }
   } catch (e) {
     toast(t("syncFailed"));
   }
-  showApp();
+  renderAll();
 }
 async function logout() {
   if (!isDemo() && LOGIN_CONNECTED) {
@@ -921,7 +969,7 @@ function shiftMonth(mk, delta) {
   } else if (session) {
     showApp();
     if (!isDemo() && LOGIN_CONNECTED) {
-      fetchCurrentUser().then(() => syncPull()).then((remote) => {
+      ensureFreshSession().then(() => fetchCurrentUser()).then(() => syncPull()).then((remote) => {
         if (remote.length > 0) { state.transactions = remote; saveState(); renderAll(); }
       }).catch(() => { /* offline: local copy stays */ });
     }
@@ -929,6 +977,11 @@ function shiftMonth(mk, delta) {
     showLogin();
   }
   if (params.get("add") === "1" && session) openSheet(null);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ensureFreshSession();
+  });
+  window.addEventListener("focus", () => { ensureFreshSession(); });
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
