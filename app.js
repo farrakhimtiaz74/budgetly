@@ -99,6 +99,7 @@ const I18N = {
     loginFailed: "Could not sign in. Check your email and password.",
     syncFailed: "Saved on this phone, but sync failed. Check your internet.",
     hideBalance: "Hide balance", showBalance: "Show balance",
+    changeCat: "Change",
     edit: "Edit", del: "Delete"
   },
   ur: {
@@ -137,6 +138,7 @@ const I18N = {
     loginFailed: "سائن ان نہیں ہو سکا۔ ای میل اور پاس ورڈ جانچیں۔",
     syncFailed: "اس فون پر محفوظ ہو گیا، لیکن ہم آہنگی ناکام رہی۔ انٹرنیٹ جانچیں۔",
     hideBalance: "بیلنس چھپائیں", showBalance: "بیلنس دکھائیں",
+    changeCat: "بدلیں",
     edit: "بدلیں", del: "حذف کریں"
   }
 };
@@ -451,6 +453,32 @@ function showLogin(notice) {
 }
 
 /* ---------------- Add / edit sheet ---------------- */
+function formatAmountValue(raw) {
+  let s = String(raw == null ? "" : raw).replace(/,/g, "").replace(/[^\d.]/g, "");
+  const dot = s.indexOf(".");
+  let intPart = dot >= 0 ? s.slice(0, dot) : s;
+  let decPart = dot >= 0 ? s.slice(dot + 1).replace(/\./g, "").slice(0, 2) : null;
+  intPart = intPart.replace(/^0+(?=\d)/, "");
+  if (intPart) intPart = Number(intPart).toLocaleString("en-US");
+  if (decPart !== null) return (intPart || "0") + "." + decPart;
+  return intPart;
+}
+function parseAmountValue(raw) {
+  return parseFloat(String(raw == null ? "" : raw).replace(/,/g, ""));
+}
+function updateCatSelected() {
+  const btn = $("catSelected");
+  if (!btn) return;
+  const meta = categoryMeta(sheetType, sheetCategory);
+  btn.innerHTML =
+    '<span class="cat-sel-main"><span class="cat-ic" style="color:' + meta.color + '">' + icon(meta.icon) + "</span>" +
+    "<span>" + escapeHtml(categoryLabel(sheetType, sheetCategory)) + "</span></span>" +
+    '<span class="cat-change">' + escapeHtml(t("changeCat")) + "</span>";
+}
+function setCatGridOpen(open) {
+  $("catGrid").hidden = !open;
+  $("catSelected").setAttribute("aria-expanded", String(open));
+}
 function buildCategoryGrid() {
   const grid = $("catGrid");
   grid.innerHTML = CATEGORIES[sheetType].map((c) =>
@@ -463,8 +491,10 @@ function buildCategoryGrid() {
     btn.addEventListener("click", () => {
       sheetCategory = btn.getAttribute("data-cat");
       buildCategoryGrid();
+      setCatGridOpen(false);
     });
   });
+  updateCatSelected();
 }
 function setSheetType(type) {
   sheetType = type;
@@ -477,12 +507,13 @@ function setSheetType(type) {
   $("typeExpense").setAttribute("aria-selected", String(type === "expense"));
   $("typeIncome").setAttribute("aria-selected", String(type === "income"));
   buildCategoryGrid();
+  setCatGridOpen(false);
 }
 function openSheet(tx) {
   editingId = tx ? tx.id : null;
   $("sheetTitle").textContent = tx ? t("editEntry") : t("addEntry");
   $("amountCurrency").textContent = CURRENCIES[state.settings.currency] || state.settings.currency;
-  $("amountInput").value = tx ? tx.amount : "";
+  $("amountInput").value = tx ? formatAmountValue(tx.amount) : "";
   $("noteInput").value = tx ? (tx.note || "") : "";
   $("dateInput").value = tx ? tx.date : todayKey();
   $("sheetError").hidden = true;
@@ -498,7 +529,7 @@ function closeSheet() {
   editingId = null;
 }
 async function saveEntry() {
-  const amount = parseFloat($("amountInput").value);
+  const amount = parseAmountValue($("amountInput").value);
   const err = $("sheetError");
   if (!amount || amount <= 0) { err.textContent = t("errAmount"); err.hidden = false; return; }
   if (!sheetCategory) { err.textContent = t("errCategory"); err.hidden = false; return; }
@@ -789,6 +820,8 @@ function bindEvents() {
   $("typeExpense").addEventListener("click", () => setSheetType("expense"));
   $("typeIncome").addEventListener("click", () => setSheetType("income"));
   $("saveEntryBtn").addEventListener("click", saveEntry);
+  $("catSelected").addEventListener("click", () => setCatGridOpen($("catGrid").hidden));
+  $("amountInput").addEventListener("input", (e) => { e.target.value = formatAmountValue(e.target.value); });
   $("amountInput").addEventListener("keydown", (e) => { if (e.key === "Enter") saveEntry(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 

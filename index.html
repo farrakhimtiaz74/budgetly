@@ -259,10 +259,11 @@
 
     <label class="amount-field">
       <span class="amount-currency" id="amountCurrency">Rs</span>
-      <input id="amountInput" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Amount">
+      <input id="amountInput" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount">
     </label>
 
-    <div class="cat-grid" id="catGrid" role="listbox" aria-label="Category"></div>
+    <button type="button" class="cat-selected" id="catSelected" aria-expanded="false" aria-controls="catGrid"></button>
+    <div class="cat-grid" id="catGrid" role="listbox" aria-label="Category" hidden></div>
 
     <div class="sheet-row">
       <label class="field">
