@@ -62,6 +62,8 @@ h1,h2,h3{margin:0}
 .login-hero h1{font-size:40px;letter-spacing:-.02em;font-weight:800}
 .tagline{color:var(--muted);margin:8px 0 0;font-size:16px}
 .login-card .btn{margin-top:10px}
+.forgot-row{display:flex;justify-content:flex-end;margin:-6px 0 2px}
+[dir="rtl"] .forgot-row{justify-content:flex-start}
 .divider{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px;margin:20px 0 6px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--card-border)}
 .login .fineprint{text-align:center}

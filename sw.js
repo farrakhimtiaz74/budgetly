@@ -2,7 +2,7 @@
    Document + app code: NETWORK-FIRST (cache only as offline fallback),
    so updates appear on the next open instead of one launch late.
    Icons: cache-first. Bump VERSION on every release. */
-const VERSION = "budgetly-v5";
+const VERSION = "budgetly-v6";
 const SHELL = [
   "./",
   "./index.html",

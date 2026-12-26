@@ -35,8 +35,19 @@
           <span data-i18n="password">Password</span>
           <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" minlength="6" required>
         </label>
+        <div class="forgot-row">
+          <button type="button" class="link-btn" id="forgotBtn" data-i18n="forgotPassword">Forgot password?</button>
+        </div>
         <button type="submit" class="btn btn-primary" id="loginBtn" data-i18n="signIn">Sign in</button>
         <button type="button" class="btn btn-ghost" id="signupBtn" data-i18n="createAccount">Create account</button>
+      </form>
+
+      <form id="resetForm" hidden novalidate>
+        <label class="field">
+          <span data-i18n="newPassword">New password</span>
+          <input id="newPassword" type="password" autocomplete="new-password" placeholder="••••••••" minlength="6" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="resetBtn" data-i18n="setNewPassword">Set new password</button>
       </form>
 
       <div class="divider"><span data-i18n="or">or</span></div>

@@ -95,6 +95,10 @@ const I18N = {
     confirmSample: "Add sample entries? Your current entries stay.",
     errAmount: "Enter an amount bigger than 0.", errCategory: "Tap a category.",
     loginNotConnected: "Real login is not connected yet. Tap “Try demo” to use Budgetly now — your data stays on this phone until login is connected.",
+    forgotPassword: "Forgot password?", newPassword: "New password", setNewPassword: "Set new password",
+    resetSent: "Reset link sent. Check your email, tap the link, then set a new password.",
+    resetNeedEmail: "Type your email above first, then tap Forgot password.",
+    resetDone: "Password changed. You are signed in.",
     checkEmail: "Account created. Check your email to confirm, then sign in.",
     loginFailed: "Could not sign in. Check your email and password.",
     syncFailed: "Saved on this phone, but sync failed. Check your internet.",
@@ -134,6 +138,10 @@ const I18N = {
     confirmSample: "نمونہ اندراجات شامل کریں؟ آپ کے موجودہ اندراجات رہیں گے۔",
     errAmount: "0 سے بڑی رقم لکھیں۔", errCategory: "ایک زمرہ منتخب کریں۔",
     loginNotConnected: "اصل لاگ ان ابھی منسلک نہیں ہے۔ ابھی Budgetly استعمال کرنے کے لیے ”ڈیمو آزمائیں“ دبائیں — لاگ ان منسلک ہونے تک ڈیٹا اسی فون پر رہے گا۔",
+    forgotPassword: "پاس ورڈ بھول گئے؟", newPassword: "نیا پاس ورڈ", setNewPassword: "نیا پاس ورڈ مقرر کریں",
+    resetSent: "ری سیٹ لنک بھیج دیا گیا۔ ای میل دیکھیں، لنک دبائیں، پھر نیا پاس ورڈ مقرر کریں۔",
+    resetNeedEmail: "پہلے اوپر اپنی ای میل لکھیں، پھر ”پاس ورڈ بھول گئے؟“ دبائیں۔",
+    resetDone: "پاس ورڈ بدل گیا۔ آپ سائن ان ہیں۔",
     checkEmail: "اکاؤنٹ بن گیا۔ تصدیق کے لیے ای میل دیکھیں، پھر سائن ان کریں۔",
     loginFailed: "سائن ان نہیں ہو سکا۔ ای میل اور پاس ورڈ جانچیں۔",
     syncFailed: "اس فون پر محفوظ ہو گیا، لیکن ہم آہنگی ناکام رہی۔ انٹرنیٹ جانچیں۔",
@@ -752,7 +760,36 @@ function handleOAuthReturn() {
     user: { email: "" }
   });
   history.replaceState(null, "", window.location.pathname + window.location.search);
-  return true;
+  return params.get("type") === "recovery" ? "recovery" : true;
+}
+async function forgotPassword() {
+  if (!LOGIN_CONNECTED) { showLogin(t("loginNotConnected")); return; }
+  const email = $("loginEmail").value.trim();
+  if (!email || email.indexOf("@") < 0) { showLogin(t("resetNeedEmail")); $("loginEmail").focus(); return; }
+  try {
+    const redirect = window.location.origin + window.location.pathname;
+    const res = await supabaseFetch("/auth/v1/recover?redirect_to=" + encodeURIComponent(redirect), {
+      method: "POST",
+      body: JSON.stringify({ email })
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); showLogin(d.msg || d.message || t("loginFailed")); return; }
+    showLogin(t("resetSent"));
+  } catch (e) { showLogin(t("loginFailed")); }
+}
+async function setNewPassword() {
+  const password = $("newPassword").value;
+  if (!password || password.length < 6) { showLogin(t("loginFailed")); return; }
+  try {
+    const res = await supabaseFetch("/auth/v1/user", {
+      method: "PUT",
+      body: JSON.stringify({ password })
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); showLogin(d.msg || d.message || t("loginFailed")); return; }
+    $("resetForm").hidden = true;
+    $("loginForm").hidden = false;
+    toast(t("resetDone"));
+    await afterLogin();
+  } catch (e) { showLogin(t("loginFailed")); }
 }
 async function fetchCurrentUser() {
   try {
@@ -853,6 +890,8 @@ function bindEvents() {
   });
   $("loginForm").addEventListener("submit", (e) => { e.preventDefault(); authWithPassword("login"); });
   $("signupBtn").addEventListener("click", () => authWithPassword("signup"));
+  $("forgotBtn").addEventListener("click", forgotPassword);
+  $("resetForm").addEventListener("submit", (e) => { e.preventDefault(); setNewPassword(); });
   $("googleBtn").addEventListener("click", googleLogin);
   $("logoutBtn").addEventListener("click", logout);
 
@@ -964,7 +1003,12 @@ function shiftMonth(mk, delta) {
   if (["home", "charts", "history", "settings"].includes(screenParam)) currentScreen = screenParam;
 
   const oauth = LOGIN_CONNECTED && handleOAuthReturn();
-  if (oauth) {
+  if (oauth === "recovery") {
+    showLogin();
+    $("loginForm").hidden = true;
+    $("resetForm").hidden = false;
+    setTimeout(() => { $("newPassword").focus(); }, 80);
+  } else if (oauth) {
     afterLogin();
   } else if (session) {
     showApp();
