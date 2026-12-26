@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b18">
+<meta name="description" content="Budgetly — a simple, premium daily expense tracker. Track income, expenses and your monthly budget.">
+<title>Budgetly — Daily Expense Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <!-- ============ LOGIN ============ -->
+  <section id="loginView" class="login" aria-label="Login">
+    <div class="login-hero">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l3-3h11"/><circle cx="16.5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <h1>Budgetly</h1>
+      <p class="tagline" data-i18n="tagline">Know where your money goes.</p>
+    </div>
+
+    <div class="card login-card">
+      <div id="loginNotice" class="notice" hidden role="status"></div>
+      <form id="loginForm" novalidate>
+        <label class="field">
+          <span data-i18n="email">Email</span>
+          <input id="loginEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+        </label>
+        <label class="field">
+          <span data-i18n="password">Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" minlength="6" required>
+        </label>
+        <button type="submit" class="btn btn-primary" id="loginBtn" data-i18n="signIn">Sign in</button>
+        <button type="button" class="btn btn-ghost" id="signupBtn" data-i18n="createAccount">Create account</button>
+      </form>
+
+      <div class="divider"><span data-i18n="or">or</span></div>
+
+      <button type="button" class="btn btn-google" id="googleBtn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.7 2.9c2.2-2.1 3.7-5.1 3.7-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.7-2.9c-1 .7-2.4 1.2-4.2 1.2-3.2 0-5.9-2.1-6.8-5l-3.9 3C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.4c-.2-.7-.4-1.5-.4-2.4s.1-1.7.4-2.4l-3.9-3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l3.9-3z"/><path fill="#EA4335" d="M12 4.7c1.8 0 3 .8 3.7 1.4l3.3-3.2C17.9 1.1 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l3.9 3c.9-2.9 3.6-4.9 6.8-4.9z"/></svg>
+        <span data-i18n="continueGoogle">Continue with Google</span>
+      </button>
+
+      <button type="button" class="btn btn-demo" id="demoBtn">
+        <span data-i18n="tryDemo">Try demo (data on this phone)</span>
+      </button>
+      <p class="fineprint" id="demoFineprint" data-i18n="demoFineprint">Demo mode saves everything on this phone only. Connect login later to sync across phones.</p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <main id="appView" hidden>
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7l3-3h11"/><circle cx="16.5" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span>Budgetly</span>
+      </div>
+      <span id="modeBadge" class="mode-badge" hidden>Demo</span>
+    </header>
+
+    <!-- HOME -->
+    <section id="screen-home" class="screen" aria-label="Home">
+      <div class="card hero-card">
+        <div class="hero-top">
+          <span class="hero-label" id="heroLabel" data-i18n="remainingBudget">Money remaining this month</span>
+          <button type="button" id="eyeBtn" class="icon-btn" aria-label="Hide balance" aria-pressed="false"></button>
+        </div>
+        <div class="hero-amount" id="heroAmount">Rs 0</div>
+        <div class="hero-sub" id="heroSub"></div>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-track" role="progressbar" id="budgetProgress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Budget used">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-text" id="progressText"></div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="todaySpent">Spent today</span>
+          <span class="stat-value" id="todayTotal">Rs 0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="monthIncome">Income this month</span>
+          <span class="stat-value income" id="monthIncome">Rs 0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="monthExpense">Expenses this month</span>
+          <span class="stat-value" id="monthExpense">Rs 0</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label" data-i18n="monthBalance">Balance this month</span>
+          <span class="stat-value" id="monthBalance">Rs 0</span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2 data-i18n="recent">Recent</h2>
+        <button type="button" class="link-btn" data-goto="history" data-i18n="seeAll">See all</button>
+      </div>
+      <div id="recentList" class="tx-list"></div>
+      <div id="homeEmpty" class="empty" hidden>
+        <p data-i18n="emptyHome">No expenses yet. Tap the + button to add your first one — it takes 5 seconds.</p>
+      </div>
+    </section>
+
+    <!-- CHARTS -->
+    <section id="screen-charts" class="screen" hidden aria-label="Charts">
+      <div class="month-switcher">
+        <button type="button" class="icon-btn" id="chartPrev" aria-label="Previous month">&#8249;</button>
+        <h2 id="chartMonthLabel"></h2>
+        <button type="button" class="icon-btn" id="chartNext" aria-label="Next month">&#8250;</button>
+      </div>
+      <div class="card chart-card">
+        <div class="donut-wrap">
+          <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Spending by category"></svg>
+          <div class="donut-center">
+            <span class="donut-total" id="donutTotal">Rs 0</span>
+            <span class="donut-label" data-i18n="totalSpent">total spent</span>
+          </div>
+        </div>
+        <div id="chartBars" class="chart-bars"></div>
+        <div id="chartsEmpty" class="empty" hidden>
+          <p data-i18n="emptyCharts">Nothing spent this month yet. Your chart will appear here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="screen-history" class="screen" hidden aria-label="History">
+      <h2 class="screen-title" data-i18n="history">History</h2>
+      <div class="card filter-card">
+        <label class="field">
+          <span data-i18n="search">Search</span>
+          <input id="filterSearch" type="search" data-i18n-ph="searchPh" placeholder="Search note or category">
+        </label>
+        <div class="filter-row">
+          <label class="field">
+            <span data-i18n="month">Month</span>
+            <input id="filterMonth" type="month">
+          </label>
+          <label class="field">
+            <span data-i18n="type">Type</span>
+            <select id="filterType">
+              <option value="all" data-i18n="all">All</option>
+              <option value="expense" data-i18n="expense">Expense</option>
+              <option value="income" data-i18n="income">Income</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="category">Category</span>
+            <select id="filterCategory"></select>
+          </label>
+        </div>
+        <button type="button" class="link-btn" id="clearFilters" data-i18n="clearFilters">Clear filters</button>
+      </div>
+      <div id="historyList" class="tx-list"></div>
+      <div id="historyEmpty" class="empty" hidden>
+        <p data-i18n="emptyHistory">No entries match. Try clearing the filters.</p>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="screen" hidden aria-label="Settings">
+      <h2 class="screen-title" data-i18n="settings">Settings</h2>
+
+      <div class="card settings-card">
+        <label class="field">
+          <span data-i18n="monthlyBudget">Monthly budget limit</span>
+          <input id="setBudget" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 30000">
+        </label>
+        <label class="field">
+          <span data-i18n="currency">Currency</span>
+          <select id="setCurrency">
+            <option value="PKR">PKR — Rs (Pakistani Rupee)</option>
+            <option value="USD">USD — $ (US Dollar)</option>
+            <option value="EUR">EUR — € (Euro)</option>
+            <option value="GBP">GBP — £ (British Pound)</option>
+            <option value="INR">INR — ₹ (Indian Rupee)</option>
+            <option value="AED">AED — د.إ (UAE Dirham)</option>
+            <option value="SAR">SAR — ر.س (Saudi Riyal)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="language">Language</span>
+          <select id="setLanguage">
+            <option value="en">English</option>
+            <option value="ur">اردو (Urdu)</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary" id="saveSettingsBtn" data-i18n="saveSettings">Save settings</button>
+        <p class="fineprint" id="settingsSaved" hidden data-i18n="settingsSaved">Settings saved.</p>
+      </div>
+
+      <div class="card settings-card">
+        <h3 data-i18n="yourData">Your data</h3>
+        <p class="fineprint" id="dataModeNote"></p>
+        <button type="button" class="btn btn-ghost" id="sampleBtn" data-i18n="loadSample">Load sample data</button>
+        <button type="button" class="btn btn-ghost" id="exportCsvBtn" data-i18n="exportCsv">Export CSV</button>
+        <button type="button" class="btn btn-ghost" id="exportJsonBtn" data-i18n="exportJson">Export backup (JSON)</button>
+        <label class="btn btn-ghost file-btn">
+          <span data-i18n="importJson">Import backup (JSON)</span>
+          <input id="importFile" type="file" accept="application/json,.json" hidden>
+        </label>
+        <button type="button" class="btn btn-danger-ghost" id="clearDataBtn" data-i18n="clearData">Delete all entries</button>
+      </div>
+
+      <div class="card settings-card">
+        <h3 data-i18n="account">Account</h3>
+        <p class="fineprint" id="accountNote"></p>
+        <button type="button" class="btn btn-ghost" id="logoutBtn" data-i18n="logout">Log out</button>
+      </div>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav" aria-label="Main">
+      <button type="button" class="nav-btn active" data-screen="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span data-i18n="home">Home</span>
+      </button>
+      <button type="button" class="nav-btn" data-screen="charts" aria-label="Charts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+        <span data-i18n="charts">Charts</span>
+      </button>
+      <button type="button" class="nav-add" id="addBtn" aria-label="Add expense or income">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button type="button" class="nav-btn" data-screen="history" aria-label="History">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+        <span data-i18n="history">History</span>
+      </button>
+      <button type="button" class="nav-btn" data-screen="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="settings">Settings</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ============ ADD / EDIT SHEET ============ -->
+  <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
+  <section id="addSheet" class="sheet" hidden aria-label="Add entry" role="dialog" aria-modal="true">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="sheetTitle" data-i18n="addEntry">Add entry</h2>
+      <button type="button" class="icon-btn" id="sheetClose" aria-label="Close">&#10005;</button>
+    </div>
+
+    <div class="toggle" role="tablist" aria-label="Entry type">
+      <button type="button" id="typeExpense" class="toggle-btn active" role="tab" aria-selected="true" data-i18n="expense">Expense</button>
+      <button type="button" id="typeIncome" class="toggle-btn" role="tab" aria-selected="false" data-i18n="income">Income</button>
+    </div>
+
+    <label class="amount-field">
+      <span class="amount-currency" id="amountCurrency">Rs</span>
+      <input id="amountInput" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Amount">
+    </label>
+
+    <div class="cat-grid" id="catGrid" role="listbox" aria-label="Category"></div>
+
+    <div class="sheet-row">
+      <label class="field">
+        <span data-i18n="noteOptional">Note (optional)</span>
+        <input id="noteInput" type="text" maxlength="80" data-i18n-ph="notePh" placeholder="e.g. Groceries">
+      </label>
+      <label class="field">
+        <span data-i18n="date">Date</span>
+        <input id="dateInput" type="date">
+      </label>
+    </div>
+
+    <p class="form-error" id="sheetError" hidden role="alert"></p>
+    <button type="button" class="btn btn-primary btn-save" id="saveEntryBtn" data-i18n="save">Save</button>
+  </section>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
